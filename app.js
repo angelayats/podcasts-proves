@@ -346,9 +346,9 @@ function renderCal(m) {
       const tots = [...items.map(chip), ...ems.map(chipEmissio)];
       const fora = d.getMonth() !== c.getMonth(), est = fora ? '' : estatDia(d, ds, avui);
       cells += `<div class="cell ${fora ? 'out' : est} ${ds === avui ? 'today' : ''} ${ds === ui.diaSel ? 'sel' : ''}" data-action="dia" data-date="${ds}">
-        <div class="num">${d.getDate()}${!fora && bloquejosDia(ds).length ? '<span class="bloq-ic" aria-label="Bloquejat">🚫</span>' : ''}</div>
+        <div class="num">${d.getDate()}</div>
         ${festiu(ds) && !fora ? `<div class="fest-nom">${esc(festiu(ds))}</div>` : ''}
-        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => `<div class="bloq-nom">${esc(textBloq(b))}</div>`).join('') : ''}
+        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => `<div class="bloq-nom" title="${esc(textBloq(b))}"><span class="bloq-ic">🚫</span> <span class="bloq-t">${esc(textBloq(b))}</span></div>`).join('') : ''}
         ${tots.slice(0, 3).join('')}
         ${tots.length > 3 ? `<button class="more" data-action="veure-setmana" data-date="${ds}">+${tots.length - 3} més</button>` : ''}
         <div class="dots">${items.slice(0, 4).map((g) => `<i style="--c:${color(g)}"></i>`).join('')}${ems.slice(0, 2).map((g) => `<i class="em" style="--c:${color(g)}"></i>`).join('')}</div>

@@ -611,9 +611,9 @@ body.a-portada main { display: none; }
 .cell.bloq, .wday.bloq, .caixa.bloq { background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, var(--dia-bloq-ratlla) 6px 12px); }
 .cell.bloq.mig, .wday.bloq.mig { background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, transparent 6px 14px); }
 .cell.bloq .num { color: var(--bloq-text); }
-.bloq-ic { font-size: 10px; margin-left: 2px; vertical-align: 1px; }
+.bloq-ic { font-size: 10px; }
 .bloq-nom { font-size: 11px; line-height: 1.2; color: var(--bloq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 760px) { .cell .bloq-nom { display: none; } }
+@media (max-width: 760px) { .cell .bloq-t { display: none; } }
 .bloq-linia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; margin: 6px 0;
   border-radius: 10px; color: var(--bloq-text); background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, var(--dia-bloq-ratlla) 6px 12px); }
 .bloq-linia .hint { color: inherit; opacity: .8; }
