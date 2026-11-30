@@ -605,6 +605,23 @@ body.a-portada main { display: none; }
 .caixa { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--border); margin-left: 6px; vertical-align: middle; }
 @media (max-width: 760px) { .cell .fest-nom { display: none; } }
 
+/* Dies bloquejats: gris ratllat (mig dia, ratllat més suau) */
+:root { --dia-bloq: #D9D6D0; --dia-bloq-ratlla: #C2BEB6; --bloq-text: #5E5A52; }
+@media (prefers-color-scheme: dark) { :root { --dia-bloq: #3A3833; --dia-bloq-ratlla: #2C2A26; --bloq-text: #C9C4BA; } }
+.cell.bloq, .wday.bloq, .caixa.bloq { background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, var(--dia-bloq-ratlla) 6px 12px); }
+.cell.bloq.mig, .wday.bloq.mig { background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, transparent 6px 14px); }
+.cell.bloq .num { color: var(--bloq-text); }
+.bloq-ic { font-size: 10px; margin-left: 2px; vertical-align: 1px; }
+.bloq-nom { font-size: 11px; line-height: 1.2; color: var(--bloq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) { .cell .bloq-nom { display: none; } }
+.bloq-linia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; margin: 6px 0;
+  border-radius: 10px; color: var(--bloq-text); background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, var(--dia-bloq-ratlla) 6px 12px); }
+.bloq-linia .hint { color: inherit; opacity: .8; }
+.dia-bots { display: flex; gap: 8px; margin-top: auto; }
+.dia-bots .add { flex: 1; width: auto; }
+.dia-bots .bloq-add { flex: 0 0 auto; }
+.dia-grup .dia-bots .bloq-add { flex: 1; }
+
 /* ---------- Planificació (Blanc & Negre) ---------- */
 :root { --pla-dialeg: #BFD7F5; --pla-pindola: #FFDB70; --pla-tematic: #D2B6F0; --pla-enviar: #FF7A1F; --pla-gravar: #1F66C9;
   --pc-validat: #FFC94D; --pc-canvi: #FFC94D; --pc-guio: #B99DE6; --pc-gravat: #7FB0EE; --pc-emes: #9FDB95; --pc-pendent: #F4AFAF; --pla-mix: 100%; }

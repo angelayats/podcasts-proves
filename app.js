@@ -63,7 +63,7 @@ function seed() {
       { id: david, nom: 'David Izquierdo', rol: 'Presentació' },
     ],
     estudis: ['Estudi 1'], ubicacions: {}, agenda: { contactes: [], importat: '' },
-    gravacions: [], propostes: [],
+    gravacions: [], propostes: [], bloquejos: [], motius: {},
   };
 }
 function normalize(d) {
@@ -76,6 +76,9 @@ function normalize(d) {
     plantilles: d.plantilles && typeof d.plantilles === 'object' ? d.plantilles : {},
     gravacions: arr(d.gravacions).map((g) => ({ presentadors: [], durada: 60, estat: 'pendent', ...g })),
     propostes: arr(d.propostes),
+    // Dies que l'Àngel no pot gravar; el motiu va a part (en David no el rep)
+    bloquejos: arr(d.bloquejos).filter((b) => b && b.id && b.des),
+    motius: d.motius && typeof d.motius === 'object' && !Array.isArray(d.motius) ? d.motius : {},
   };
 }
 function load() {
@@ -113,7 +116,7 @@ const esMusical = (pid) => { const p = prog(pid); return Boolean(p && (p.format 
 const esDavid = () => { try { return localStorage.getItem('podcasts-perfil') === 'david'; } catch (e) { return false; } };
 const bnId = () => state.programes.find((p) => /blanc/i.test(p.nom))?.id || '';
 const NUMERATS = ['dialeg', 'pindola', 'tematic'];
-const NOMES_ANGEL = new Set(['invita-ep', 'invita-potencial', 'correu-emissora', 'nou-potencial', 'si-potencial', 'nou-programa', 'edita-programa', 'nova-persona', 'nou-convidat', 'edita-persona', 'renumera', 'importa', 'esborra-tot', 'exemple', 'treu-estudi', 'importa-agenda', 'nou-contacte', 'contacte']);
+const NOMES_ANGEL = new Set(['bloqueja', 'edita-bloqueig', 'invita-ep', 'invita-potencial', 'correu-emissora', 'nou-potencial', 'si-potencial', 'nou-programa', 'edita-programa', 'nova-persona', 'nou-convidat', 'edita-persona', 'renumera', 'importa', 'esborra-tot', 'exemple', 'treu-estudi', 'importa-agenda', 'nou-contacte', 'contacte']);
 // Quants artistes de cada costat té cada tipus d'episodi musical
 const SESSIO = 'Sessió de gravació';
 const TIPUS_EP = { sessio: ['Sessió de gravació (sense episodi concret)', 0], dialeg: ['Diàleg (clàssic ↔ contemporani)', 1], pindola: ['Píndola resum (4 clàssics + 4 alternatius)', 4], tematic: ['Temàtic (5 clàssics + 5 alternatius)', 5] };
@@ -155,10 +158,69 @@ function festiusAny(y) {
 const festiu = (ds) => festiusAny(Number(ds.slice(0, 4)))[ds] || '';
 // Estat del dia per concertar: ocupat (hi ha gravació), festiu, lliure (feiner sense res) o res
 function estatDia(d, ds, avui) {
+  const bq = bloquejosDia(ds);
+  if (bq.length) return bq.some((b) => b.part === 'dia') ? 'bloq' : 'bloq mig';
   if (state.gravacions.some((g) => g.data === ds && g.estat !== 'cancellat')) return 'ocupat';
   if (festiu(ds)) return 'festiu';
   if (ds >= avui && d.getDay() % 6 !== 0) return 'lliure';
   return '';
+}
+/* ---------- Dies bloquejats (gestions, plans personals…) ---------- */
+const PARTS_BLOQ = { dia: 'Tot el dia', mati: 'Matí', tarda: 'Tarda' };
+const bloquejosDia = (ds) => (state.bloquejos || []).filter((b) => ds && b.des <= ds && ds <= (b.fins || b.des));
+const motiuBloq = (b) => (esDavid() ? '' : state.motius?.[b.id] || '');
+// En David només veu que l'Àngel no hi és; el motiu és privat
+const textBloq = (b) => (esDavid() ? 'Àngel no disponible' : motiuBloq(b) || 'Bloquejat') + (b.part !== 'dia' ? ` · ${PARTS_BLOQ[b.part].toLowerCase()}` : '');
+// Bloquejos que toquen una gravació: el matí és abans de les 14:00
+const bloquejosGrav = (ds, hora) => bloquejosDia(ds).filter((b) => b.part === 'dia' || !hora || (b.part === 'mati') === (hora < '14:00'));
+const periodeBloq = (b) => (b.fins && b.fins !== b.des ? `del ${dataCurta(b.des)} al ${dataCurta(b.fins)}` : dataCurta(b.des));
+function liniesBloq(ds) {
+  return bloquejosDia(ds).map((b) => `<div class="bloq-linia"><span>🚫 <b>${esc(textBloq(b))}</b>${b.fins && b.fins !== b.des ? ` <span class="hint">${esc(periodeBloq(b))}</span>` : ''}</span>
+    <button class="btn small nomes-angel" data-action="edita-bloqueig" data-id="${b.id}">Edita o desbloqueja</button></div>`).join('');
+}
+function openBloqueig(b, date) {
+  const nou = !b;
+  b = b || { id: uid(), des: date, fins: date, part: 'dia' };
+  openDialog(`<h3>${nou ? '🚫 Bloqueja dies' : '🚫 Dia bloquejat'}</h3>
+    <div class="row">
+      <label>Des del <input type="date" name="des" value="${esc(b.des)}" required></label>
+      <label>Fins al <input type="date" name="fins" value="${esc(b.fins || b.des)}"></label>
+    </div>
+    <label>Quan <select name="part">${Object.entries(PARTS_BLOQ).map(([k, n]) => `<option value="${k}" ${b.part === k ? 'selected' : ''}>${n}${k === 'mati' ? ' (abans de les 14 h)' : k === 'tarda' ? ' (des de les 14 h)' : ''}</option>`).join('')}</select></label>
+    <label>Motiu <input name="motiu" value="${esc(state.motius?.[b.id] || '')}" placeholder="Gestions, metge, sopar familiar…" autocomplete="off"></label>
+    <span class="hint">El motiu només el veus tu. En David veurà «Àngel no disponible».</span>
+    <p class="warn" id="avisBloq"></p>`, {
+    extraButtons: nou ? '' : '<button type="button" class="btn danger" data-dlg="desbloqueja">Desbloqueja</button>',
+    onSave(f) {
+      const des = f.get('des');
+      if (!des) { toast('Tria el primer dia.'); return false; }
+      const fins = f.get('fins') && f.get('fins') > des ? f.get('fins') : des;
+      const dades = { id: b.id, des, fins, part: f.get('part') || 'dia' };
+      if (nou) state.bloquejos = [...(state.bloquejos || []), dades];
+      else Object.assign(b, dades);
+      const motiu = f.get('motiu').trim(), m = { ...(state.motius || {}) };
+      if (motiu) m[b.id] = motiu; else delete m[b.id];
+      state.motius = m;
+      ui.diaSel = des;
+      toast(fins !== des ? `Bloquejat del ${dataCurta(des)} al ${dataCurta(fins)}.` : `${dataCurta(des)} bloquejat.`);
+    },
+    onExtra(a) {
+      if (a !== 'desbloqueja') return;
+      state.bloquejos = (state.bloquejos || []).filter((x) => x.id !== b.id);
+      const m = { ...(state.motius || {}) }; delete m[b.id]; state.motius = m;
+      save(); closeDialog(); render(); toast('Dia desbloquejat.');
+    },
+  });
+  // Avís si ja hi ha gravacions aquells dies
+  const f = $('#dlgForm');
+  const comprova = () => {
+    const des = f.elements.des.value, fins = f.elements.fins.value > des ? f.elements.fins.value : des, part = f.elements.part.value;
+    const x = state.gravacions.filter((g) => g.data && g.data >= des && g.data <= fins && g.estat !== 'cancellat'
+      && (part === 'dia' || !g.hora || (part === 'mati') === (g.hora < '14:00')));
+    $('#avisBloq').textContent = x.length ? `⚠ Aquests dies ja tens gravacions: ${x.slice(0, 4).map((g) => `${dataCurta(g.data)} ${g.hora || ''} ${progNom(g)} – ${titolG(g)}`).join('; ')}` : '';
+  };
+  f.oninput = f.onchange = comprova;
+  comprova();
 }
 // Data de referència: la de gravació; si encara no en té, la d'emissió
 const dataRef = (g) => g.data || g.emissio || '';
@@ -284,8 +346,9 @@ function renderCal(m) {
       const tots = [...items.map(chip), ...ems.map(chipEmissio)];
       const fora = d.getMonth() !== c.getMonth(), est = fora ? '' : estatDia(d, ds, avui);
       cells += `<div class="cell ${fora ? 'out' : est} ${ds === avui ? 'today' : ''} ${ds === ui.diaSel ? 'sel' : ''}" data-action="dia" data-date="${ds}">
-        <div class="num">${d.getDate()}</div>
+        <div class="num">${d.getDate()}${!fora && bloquejosDia(ds).length ? '<span class="bloq-ic" aria-label="Bloquejat">🚫</span>' : ''}</div>
         ${festiu(ds) && !fora ? `<div class="fest-nom">${esc(festiu(ds))}</div>` : ''}
+        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => `<div class="bloq-nom">${esc(textBloq(b))}</div>`).join('') : ''}
         ${tots.slice(0, 3).join('')}
         ${tots.length > 3 ? `<button class="more" data-action="veure-setmana" data-date="${ds}">+${tots.length - 3} més</button>` : ''}
         <div class="dots">${items.slice(0, 4).map((g) => `<i style="--c:${color(g)}"></i>`).join('')}${ems.slice(0, 2).map((g) => `<i class="em" style="--c:${color(g)}"></i>`).join('')}</div>
@@ -295,8 +358,10 @@ function renderCal(m) {
     body = `<div class="month"><div class="dow">${DIES.map((d) => `<div>${d}</div>`).join('')}</div><div class="grid">${cells}</div></div>
       <div class="dia-sel dia-grup">
         <h3 class="${ui.diaSel === avui ? 'avui' : ''}">${ui.diaSel === avui ? 'Avui · ' : ''}${dataLlarga(ui.diaSel)}${festiu(ui.diaSel) ? ` · <span class="fest-txt">Festiu: ${esc(festiu(ui.diaSel))}</span>` : ''}</h3>
+        ${liniesBloq(ui.diaSel)}
         ${sel.map(card).join('') + selEm.map(cardEmissio).join('') || '<p class="empty">Cap gravació aquest dia.</p>'}
-        <button class="add" style="width:100%" data-action="nova-dia" data-date="${ui.diaSel}">+ Afegir gravació</button>
+        <div class="dia-bots"><button class="add" data-action="nova-dia" data-date="${ui.diaSel}">+ Afegir gravació</button>
+          <button class="add bloq-add nomes-angel" data-action="bloqueja" data-date="${ui.diaSel}">🚫 Bloqueja el dia</button></div>
       </div>`;
   } else {
     const s = mondayOf(c), e = addDays(s, 6);
@@ -306,14 +371,16 @@ function renderCal(m) {
       return `<section class="wday ${ds === avui ? 'today' : ''} ${estatDia(d, ds, avui)}">
         <header data-action="nova-dia" data-date="${ds}"><span>${DIES_LLARGS[i]}</span><b>${d.getDate()}</b></header>
         ${festiu(ds) ? `<div class="fest-nom">${esc(festiu(ds))}</div>` : ''}
+        ${liniesBloq(ds)}
         ${items.map(card).join('') + emDia(ds).map(cardEmissio).join('') || '<p class="empty">Cap gravació</p>'}
-        <button class="add" data-action="nova-dia" data-date="${ds}">+ Afegir</button>
+        <div class="dia-bots"><button class="add" data-action="nova-dia" data-date="${ds}">+ Afegir</button>
+          <button class="add bloq-add nomes-angel" data-action="bloqueja" data-date="${ds}" aria-label="Bloqueja el dia">🚫</button></div>
       </section>`;
     }).join('') + '</div>';
   }
 
   const legend = state.programes.map((p) => `<span><span class="dot" style="--c:${p.color}"></span>${esc(p.nom)}</span>`).join('')
-    + '<span class="llegenda-dies"><span class="caixa lliure"></span>Lliure <span class="caixa ocupat"></span>Gravació <span class="caixa festiu"></span>Festiu</span>';
+    + '<span class="llegenda-dies"><span class="caixa lliure"></span>Lliure <span class="caixa ocupat"></span>Gravació <span class="caixa festiu"></span>Festiu <span class="caixa bloq"></span>Bloquejat</span>';
   m.innerHTML = `
     <div class="toolbar">
       <div class="grp">
@@ -2001,6 +2068,9 @@ function openGravacio(g, dataPerDefecte) {
       // Un convidat potencial deixa de ser-ho quan la gravació ja està confirmada
       if (dades.estat !== 'pendent' && dades.estat !== 'cancellat') ids.map(pers).forEach((p) => { if (p?.potencial) p.potencial = false; });
       dades.convidats = ids.map(pers).filter(Boolean).map((p) => p.nom).join(', ');   // text per al calendari del iPhone
+      // Dia bloquejat: es pot gravar igualment, però avisa
+      const bq = dades.estat !== 'cancellat' && (nou || dades.data !== g.data || dades.hora !== g.hora) ? bloquejosGrav(dades.data, dades.hora) : [];
+      if (bq.length && !confirm(`Aquest dia ${esDavid() ? "l'Àngel no està disponible" : 'el tens bloquejat'}: ${bq.map(textBloq).join(', ')}.\n\nVols ${nou ? 'posar-hi la gravació' : 'desar-la'} igualment?`)) return false;
       const noves = [{ ...g, ...dades }];
       if (datesRep.length) { noves[0].serie = noves[0].id; noves.push(...copiesSessio(noves[0], datesRep, { ambNotes: true })); }
       if (nou) state.gravacions.push(...noves);
@@ -2048,7 +2118,9 @@ function openGravacio(g, dataPerDefecte) {
     const prova = { ...g, data: f.elements.data.value, hora: f.elements.hora.value, durada: f.elements.durada.value, estudi: f.elements.estudi.value, estat: f.elements.estat.value,
       presentadors: [...f.querySelectorAll('input[name=presentadors]:checked')].map((c) => c.value), tecnic: f.elements.tecnic.value };
     const x = prova.data && prova.hora ? conflictes(prova) : [];
-    $('#avis').textContent = x.length ? `⚠ Coincideix amb: ${x.map((o) => `${horari(o)} ${progNom(o)} – ${o.titol}`).join('; ')}` : '';
+    const bq = prova.estat !== 'cancellat' ? bloquejosGrav(prova.data, prova.hora) : [];
+    $('#avis').textContent = [x.length ? `⚠ Coincideix amb: ${x.map((o) => `${horari(o)} ${progNom(o)} – ${o.titol}`).join('; ')}` : '',
+      bq.length ? `🚫 Dia bloquejat: ${bq.map(textBloq).join(', ')}` : ''].filter(Boolean).join(' · ');
     actualitzaFormat(f);
     if (f.elements.repeteix) {
       const tipus = f.elements.repeteix.value, base = f.elements.data.value || g.data;
@@ -2445,7 +2517,10 @@ $('#main').addEventListener('click', (e) => {
       // Mòbil: selecciona el dia i en mostra la llista. Ordinador: crea una gravació aquell dia.
       ui.diaSel = date;
       if (mobil.matches) break;
+      render();
       return openGravacio(null, date);
+    case 'bloqueja': return openBloqueig(null, date || ui.diaSel);
+    case 'edita-bloqueig': { const b = (state.bloquejos || []).find((x) => x.id === id); return b && openBloqueig(b); }
     case 'nova-dia': return openGravacio(null, date);
     case 'edita': { const g = state.gravacions.find((x) => x.id === id); return g && openGravacio(g); }
     case 'nou-programa': return openPrograma(null);
@@ -2498,7 +2573,7 @@ $('#main').addEventListener('click', (e) => {
     case 'importa': return $('#fitxer').click();
     case 'esborra-tot':
       if (!confirm('Segur que vols esborrar TOTES les dades? Exporta-les abans si les vols conservar.')) return;
-      state = { programes: [], persones: [], estudis: [], ubicacions: {}, agenda: { contactes: [], importat: '' }, gravacions: [], propostes: [] }; save(); toast('Dades esborrades.'); break;
+      state = { programes: [], persones: [], estudis: [], ubicacions: {}, agenda: { contactes: [], importat: '' }, gravacions: [], propostes: [], bloquejos: [], motius: {} }; save(); toast('Dades esborrades.'); break;
     case 'exemple':
       if (!confirm('Substituir les dades actuals per les inicials (els dos podcasts i l\'equip)?')) return;
       state = seed(); save(); break;

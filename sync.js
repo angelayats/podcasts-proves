@@ -64,7 +64,9 @@ const Sync = (() => {
   function mapa() {
     const m = {};
     COLS.forEach((c) => state[c].forEach((r) => { m[c + ':' + r.id] = estable(r); }));
-    m['config:estudis'] = estable({ llista: state.estudis, ubicacions: state.ubicacions || {}, ...(Object.keys(state.plantilles || {}).length ? { plantilles: state.plantilles } : {}) });
+    m['config:estudis'] = estable({ llista: state.estudis, ubicacions: state.ubicacions || {}, ...(Object.keys(state.plantilles || {}).length ? { plantilles: state.plantilles } : {}), ...(state.bloquejos?.length ? { bloquejos: state.bloquejos } : {}) });
+    // El motiu dels dies bloquejats va en un registre a part, que el servidor no ensenya a en David
+    if (Object.keys(state.motius || {}).length) m['config:motius'] = estable(state.motius);
     if (state.agenda?.contactes?.length) m['config:agenda'] = estable(state.agenda);
     return m;
   }
@@ -146,12 +148,17 @@ const Sync = (() => {
         if (estable(dades) === estable(state.agenda)) return false;
         state.agenda = { contactes: Array.isArray(dades.contactes) ? dades.contactes : [], importat: dades.importat || '' }; return true;
       }
+      if (id === 'motius') {
+        if (estable(dades) === estable(state.motius || {})) return false;
+        state.motius = dades && typeof dades === 'object' && !Array.isArray(dades) ? dades : {}; return true;
+      }
       if (id !== 'estudis') return false;
       const nou = Array.isArray(dades.llista) ? dades.llista : [];
       const ub = dades.ubicacions && typeof dades.ubicacions === 'object' ? dades.ubicacions : {};
       const pl = dades.plantilles && typeof dades.plantilles === 'object' ? dades.plantilles : {};
-      if (estable(nou) === estable(state.estudis) && estable(ub) === estable(state.ubicacions || {}) && estable(pl) === estable(state.plantilles || {})) return false;
-      state.estudis = nou; state.ubicacions = ub; state.plantilles = pl; return true;
+      const bq = Array.isArray(dades.bloquejos) ? dades.bloquejos : [];
+      if (estable(nou) === estable(state.estudis) && estable(ub) === estable(state.ubicacions || {}) && estable(pl) === estable(state.plantilles || {}) && estable(bq) === estable(state.bloquejos || [])) return false;
+      state.estudis = nou; state.ubicacions = ub; state.plantilles = pl; state.bloquejos = bq; return true;
     }
     if (!COLS.includes(col)) return false;
     const r = state[col].find((x) => x.id === id);
@@ -165,6 +172,7 @@ const Sync = (() => {
     return true;
   }
   function treu(col, id) {
+    if (col === 'config' && id === 'motius') { const hi = Object.keys(state.motius || {}).length > 0; state.motius = {}; return hi; }
     if (!COLS.includes(col)) return false;
     const n = state[col].length;
     state[col] = state[col].filter((x) => x.id !== id);
@@ -195,6 +203,8 @@ const Sync = (() => {
       state.estudis = [...new Set([...(est.dades.llista || []), ...state.estudis])];
       state.ubicacions = { ...(state.ubicacions || {}), ...(est.dades.ubicacions || {}) };
       state.plantilles = { ...(state.plantilles || {}), ...(est.dades.plantilles || {}) };
+      const ids = new Set((state.bloquejos || []).map((b) => b.id));
+      state.bloquejos = [...(state.bloquejos || []), ...(est.dades.bloquejos || []).filter((b) => !ids.has(b.id))];
     }
   }
 
