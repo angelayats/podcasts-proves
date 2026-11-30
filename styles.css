@@ -612,7 +612,7 @@ body.a-portada main { display: none; }
 .cell.bloq.mig, .wday.bloq.mig { background: repeating-linear-gradient(135deg, var(--dia-bloq) 0 6px, transparent 6px 14px); }
 .cell.bloq .num { color: var(--bloq-text); }
 .bloq-ic { font-size: 10px; }
-button.bloq-nom { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+button.bloq-nom { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
 button.bloq-nom:hover .bloq-t { text-decoration: underline; }
 .bloq-nom { font-size: 11px; line-height: 1.2; color: var(--bloq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .cell .bloq-t { display: none; } }
