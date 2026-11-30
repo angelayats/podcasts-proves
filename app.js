@@ -1946,6 +1946,7 @@ function openGravacio(g, dataPerDefecte) {
       <div class="row">
         <label>Data <input type="date" name="data" value="${esc(g.data)}"></label>
         <label>Hora d'inici <input type="time" name="hora" value="${esc(g.hora || '10:00')}"></label>
+        <label>Hora final <input type="time" name="horaFi" value="${esc(g.hora ? fromMin(toMin(g.hora) + Number(g.durada || 60)) : '')}"></label>
         <label>Durada (min) <input type="number" inputmode="numeric" name="durada" min="5" step="5" value="${esc(g.durada)}"></label>
         <label>Estat <select name="estat">${estatOptions(g.estat)}</select></label>
       </div>
@@ -1999,6 +2000,7 @@ function openGravacio(g, dataPerDefecte) {
         notes: f.get('notes').trim(),
         checklist: Object.fromEntries(f.getAll('checklist').map((k) => [k, true])),
       };
+      if (dades.hora && f.get('horaFi') && f.get('horaFi') <= dades.hora) { toast("L'hora final ha de ser després de l'hora d'inici."); return false; }
       // Programa musical: tipus d'episodi, tema i artistes/discos; el títol d'un diàleg es fa sol
       const musical = esMusical(dades.programaId);
       if (musical) {
@@ -2115,8 +2117,14 @@ function openGravacio(g, dataPerDefecte) {
   });
   // Avís de conflictes en directe
   const f = $('#dlgForm');
-  const comprova = () => {
+  const comprova = (e) => {
     if (!f.elements.data) return;
+    // Hora final i durada van lligades: si canvies l'hora final es recalcula la durada, i al revés
+    const el = f.elements, nom = e?.target?.name;
+    if (nom === 'horaFi') {
+      const d = toMin(el.horaFi.value) - toMin(el.hora.value);
+      if (el.hora.value && el.horaFi.value && d > 0) el.durada.value = d;
+    } else if (el.hora.value && Number(el.durada.value) > 0) el.horaFi.value = fromMin(toMin(el.hora.value) + Number(el.durada.value));
     const prova = { ...g, data: f.elements.data.value, hora: f.elements.hora.value, durada: f.elements.durada.value, estudi: f.elements.estudi.value, estat: f.elements.estat.value,
       presentadors: [...f.querySelectorAll('input[name=presentadors]:checked')].map((c) => c.value), tecnic: f.elements.tecnic.value };
     const x = prova.data && prova.hora ? conflictes(prova) : [];
