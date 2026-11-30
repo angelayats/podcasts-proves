@@ -348,8 +348,8 @@ function renderCal(m) {
       cells += `<div class="cell ${fora ? 'out' : est} ${ds === avui ? 'today' : ''} ${ds === ui.diaSel ? 'sel' : ''}" data-action="dia" data-date="${ds}">
         <div class="num">${d.getDate()}</div>
         ${festiu(ds) && !fora ? `<div class="fest-nom">${esc(festiu(ds))}</div>` : ''}
-        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => esDavid() ? `<div class="bloq-nom" title="${esc(textBloq(b))}"><span class="bloq-ic">🚫</span> <span class="bloq-t">${esc(textBloq(b))}</span></div>`
-          : `<button type="button" class="bloq-nom" data-action="bloq-cel" data-id="${b.id}" data-date="${ds}" title="${esc(textBloq(b))} · clica per editar o desbloquejar"><span class="bloq-ic">🚫</span> <span class="bloq-t">${esc(textBloq(b))}</span></button>`).join('') : ''}
+        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => esDavid() ? `<div class="bloq-nom" title="${esc(textBloq(b))}">Bloquejat${b.part !== 'dia' ? `<span class="bloq-part"> · ${PARTS_BLOQ[b.part].toLowerCase()}</span>` : ''}</div>`
+          : `<button type="button" class="bloq-nom" data-action="bloq-cel" data-id="${b.id}" data-date="${ds}" title="${esc(textBloq(b))} · clica per editar o desbloquejar">Bloquejat${b.part !== 'dia' ? `<span class="bloq-part"> · ${PARTS_BLOQ[b.part].toLowerCase()}</span>` : ''}</button>`).join('') : ''}
         ${tots.slice(0, 3).join('')}
         ${tots.length > 3 ? `<button class="more" data-action="veure-setmana" data-date="${ds}">+${tots.length - 3} més</button>` : ''}
         <div class="dots">${items.slice(0, 4).map((g) => `<i style="--c:${color(g)}"></i>`).join('')}${ems.slice(0, 2).map((g) => `<i class="em" style="--c:${color(g)}"></i>`).join('')}</div>
@@ -362,7 +362,7 @@ function renderCal(m) {
         ${liniesBloq(ui.diaSel)}
         ${sel.map(card).join('') + selEm.map(cardEmissio).join('') || '<p class="empty">Cap gravació aquest dia.</p>'}
         <div class="dia-bots"><button class="add" data-action="nova-dia" data-date="${ui.diaSel}">+ Afegir gravació</button>
-          <button class="add bloq-add nomes-angel" data-action="bloqueja" data-date="${ui.diaSel}">🚫 Bloqueja el dia</button></div>
+          <button class="add bloq-add nomes-angel" data-action="bloqueja" data-date="${ui.diaSel}">🚫 Bloqueja</button></div>
       </div>`;
   } else {
     const s = mondayOf(c), e = addDays(s, 6);
@@ -375,7 +375,7 @@ function renderCal(m) {
         ${liniesBloq(ds)}
         ${items.map(card).join('') + emDia(ds).map(cardEmissio).join('') || '<p class="empty">Cap gravació</p>'}
         <div class="dia-bots"><button class="add" data-action="nova-dia" data-date="${ds}">+ Afegir</button>
-          <button class="add bloq-add nomes-angel" data-action="bloqueja" data-date="${ds}" aria-label="Bloqueja el dia">🚫</button></div>
+          <button class="add bloq-add nomes-angel" data-action="bloqueja" data-date="${ds}">🚫 Bloqueja</button></div>
       </section>`;
     }).join('') + '</div>';
   }
@@ -1989,7 +1989,7 @@ function openGravacio(g, dataPerDefecte) {
       ${nou ? '' : '<button type="button" class="btn small" data-dlg="copia">📋 Crea les còpies</button><span class="hint">Es copien el títol, el programa, l\'hora, la durada, l\'estudi i l\'equip (no els convidats ni les notes).</span>'}
     </fieldset>` : ''}
     <p class="warn" id="avis"></p>`, {
-    extraButtons: nou && !esDavid() ? '<button type="button" class="btn" data-dlg="bloqueja">🚫 Bloqueja aquest dia</button>' : '',
+    extraButtons: nou && !esDavid() ? '<button type="button" class="btn" data-dlg="bloqueja">🚫 Bloqueja</button>' : '',
     onSave(f) {
       const dades = {
         titol: f.get('titol').trim(), programaId: f.get('programaId'), data: f.get('data'), hora: f.get('hora') || '10:00',
